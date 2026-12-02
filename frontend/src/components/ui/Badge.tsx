@@ -14,20 +14,24 @@ export const Badge: React.FC<BadgeProps> = ({
   children,
   ...props
 }) => {
-  const baseStyles = 'inline-flex items-center font-mono font-medium rounded border transition-colors';
+  const baseStyles =
+    'inline-flex items-center font-mono font-medium rounded-[2px] border transition-colors';
 
   const variants = {
-    default: 'bg-slate-800 text-slate-300 border-slate-700',
-    cyan: 'bg-cyan-950/60 text-cyan-400 border-cyan-800/80',
-    emerald: 'bg-emerald-950/60 text-emerald-400 border-emerald-800/80',
-    amber: 'bg-amber-950/60 text-amber-400 border-amber-800/80',
-    rose: 'bg-rose-950/60 text-rose-400 border-rose-800/80',
-    slate: 'bg-slate-900 text-slate-400 border-slate-800',
+    default:
+      'bg-[var(--bg-elevated)] text-[var(--text-secondary)] border-[var(--border-strong)]',
+    cyan: 'bg-[var(--accent-telemetry-bg)] text-[var(--accent-telemetry-fg)] border-[var(--accent-telemetry-border)]',
+    emerald:
+      'bg-[var(--status-nominal-bg)] text-[var(--status-nominal-fg)] border-[var(--status-nominal-border)]',
+    amber:
+      'bg-[var(--status-warning-bg)] text-[var(--status-warning-fg)] border-[var(--status-warning-border)]',
+    rose: 'bg-[var(--status-critical-bg)] text-[var(--status-critical-fg)] border-[var(--status-critical-border)]',
+    slate: 'bg-[var(--bg-subtle)] text-[var(--text-muted)] border-[var(--border-subtle)]',
   };
 
   const sizes = {
     sm: 'text-[10px] px-1.5 py-0.5 leading-tight',
-    md: 'text-xs px-2.5 py-1 leading-normal',
+    md: 'text-xs px-2 py-0.5 leading-normal',
   };
 
   return (
@@ -37,26 +41,38 @@ export const Badge: React.FC<BadgeProps> = ({
   );
 };
 
-export const RiskBadge: React.FC<{ level: RiskLevel; size?: 'sm' | 'md' }> = ({ level, size = 'md' }) => {
+export const RiskBadge: React.FC<{ level: RiskLevel; size?: 'sm' | 'md' }> = ({
+  level,
+  size = 'md',
+}) => {
   switch (level) {
     case 'CRITICAL':
       return (
         <Badge variant="rose" size={size} className="gap-1.5 font-semibold">
-          <span className="w-1.5 h-1.5 rounded-full bg-rose-400 animate-pulse" />
+          <span
+            className="w-1.5 h-1.5 rounded-full bg-[var(--status-critical)]"
+            aria-hidden="true"
+          />
           CRITICAL
         </Badge>
       );
     case 'HIGH':
       return (
         <Badge variant="amber" size={size} className="gap-1.5 font-semibold">
-          <span className="w-1.5 h-1.5 rounded-full bg-amber-400" />
+          <span
+            className="w-1.5 h-1.5 rounded-full bg-[var(--status-warning)]"
+            aria-hidden="true"
+          />
           HIGH RISK
         </Badge>
       );
     case 'MEDIUM':
       return (
         <Badge variant="amber" size={size} className="gap-1.5">
-          <span className="w-1.5 h-1.5 rounded-full bg-amber-400/80" />
+          <span
+            className="w-1.5 h-1.5 rounded-full bg-[var(--status-warning)]"
+            aria-hidden="true"
+          />
           MEDIUM RISK
         </Badge>
       );
@@ -64,35 +80,47 @@ export const RiskBadge: React.FC<{ level: RiskLevel; size?: 'sm' | 'md' }> = ({ 
     default:
       return (
         <Badge variant="emerald" size={size} className="gap-1.5">
-          <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
+          <span
+            className="w-1.5 h-1.5 rounded-full bg-[var(--status-nominal)]"
+            aria-hidden="true"
+          />
           LOW RISK
         </Badge>
       );
   }
 };
 
-export const MachineStatusBadge: React.FC<{ status: 'OPERATIONAL' | 'WARNING' | 'CRITICAL' | 'MAINTENANCE' }> = ({
-  status,
-}) => {
+export const MachineStatusBadge: React.FC<{
+  status: 'OPERATIONAL' | 'WARNING' | 'CRITICAL' | 'MAINTENANCE';
+}> = ({ status }) => {
   switch (status) {
     case 'CRITICAL':
       return (
         <Badge variant="rose" size="sm" className="font-semibold gap-1">
-          <span className="w-1.5 h-1.5 rounded-full bg-rose-400 animate-pulse" />
+          <span
+            className="w-1.5 h-1.5 rounded-full bg-[var(--status-critical)]"
+            aria-hidden="true"
+          />
           CRITICAL
         </Badge>
       );
     case 'WARNING':
       return (
         <Badge variant="amber" size="sm" className="gap-1">
-          <span className="w-1.5 h-1.5 rounded-full bg-amber-400" />
+          <span
+            className="w-1.5 h-1.5 rounded-full bg-[var(--status-warning)]"
+            aria-hidden="true"
+          />
           WARNING
         </Badge>
       );
     case 'MAINTENANCE':
       return (
         <Badge variant="cyan" size="sm" className="gap-1">
-          <span className="w-1.5 h-1.5 rounded-full bg-cyan-400" />
+          <span
+            className="w-1.5 h-1.5 rounded-full bg-[var(--accent-telemetry)]"
+            aria-hidden="true"
+          />
           MAINTENANCE
         </Badge>
       );
@@ -100,7 +128,10 @@ export const MachineStatusBadge: React.FC<{ status: 'OPERATIONAL' | 'WARNING' | 
     default:
       return (
         <Badge variant="emerald" size="sm" className="gap-1">
-          <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
+          <span
+            className="w-1.5 h-1.5 rounded-full bg-[var(--status-nominal)]"
+            aria-hidden="true"
+          />
           OPERATIONAL
         </Badge>
       );

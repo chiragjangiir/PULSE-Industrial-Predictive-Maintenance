@@ -19,8 +19,8 @@ const AboutPage = lazy(() => import('./pages/AboutPage').then(m => ({ default: m
 const RouteLoadingFallback: React.FC = () => (
   <div className="flex items-center justify-center min-h-[50vh]">
     <div className="flex flex-col items-center gap-3">
-      <div className="w-8 h-8 border-2 border-cyan-500 border-t-transparent rounded-full animate-spin" />
-      <span className="text-xs font-mono text-slate-400">LOADING TELEMETRY MODULE...</span>
+      <div className="w-8 h-8 border-2 border-[var(--accent-telemetry)] border-t-transparent rounded-full animate-spin" />
+      <span className="text-xs font-mono text-[var(--text-muted)]">LOADING TELEMETRY MODULE...</span>
     </div>
   </div>
 );

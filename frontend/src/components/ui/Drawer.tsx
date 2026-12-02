@@ -45,29 +45,37 @@ export const Drawer: React.FC<DrawerProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 flex justify-end">
-      {/* Backdrop */}
+      {/* Scrim */}
       <div
-        className="fixed inset-0 bg-black/60 backdrop-blur-xs transition-opacity"
+        className="fixed inset-0 bg-[var(--bg-scrim)] transition-opacity"
         onClick={onClose}
         aria-hidden="true"
       />
 
       {/* Drawer Panel */}
       <div
+        role="dialog"
+        aria-modal="true"
         className={cn(
-          'relative w-full h-full bg-[#10141c] border-l border-slate-800 shadow-2xl z-10 flex flex-col transform transition-transform duration-200 ease-out',
+          'relative w-full h-full bg-[var(--bg-surface)] border-l border-[var(--border-strong)] z-10 flex flex-col transform transition-transform duration-200 ease-out',
           widths[width]
         )}
       >
         {/* Header */}
-        <div className="px-6 py-4 border-b border-slate-800/90 flex items-center justify-between bg-[#131822]">
+        <div className="px-6 py-4 border-b border-[var(--border-subtle)] flex items-center justify-between bg-[var(--bg-elevated)]">
           <div>
-            <h2 className="text-base font-semibold text-slate-100 flex items-center gap-2">{title}</h2>
-            {subtitle && <p className="text-xs text-slate-400 font-mono mt-0.5">{subtitle}</p>}
+            <h2 className="text-base font-semibold text-[var(--text-primary)] flex items-center gap-2">
+              {title}
+            </h2>
+            {subtitle && (
+              <p className="text-xs text-[var(--text-muted)] font-mono mt-0.5">{subtitle}</p>
+            )}
           </div>
           <button
+            type="button"
             onClick={onClose}
-            className="p-1.5 rounded text-slate-400 hover:text-slate-100 hover:bg-slate-800 transition-colors"
+            aria-label="Close drawer"
+            className="p-1.5 rounded text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-card-hover)] focus-visible:outline-2 focus-visible:outline-[var(--border-focus)] focus-visible:outline-offset-1 transition-colors"
           >
             <X className="w-5 h-5" />
           </button>
@@ -78,7 +86,7 @@ export const Drawer: React.FC<DrawerProps> = ({
 
         {/* Footer */}
         {footer && (
-          <div className="px-6 py-3 border-t border-slate-800 bg-[#131822] flex items-center justify-end gap-3">
+          <div className="px-6 py-3 border-t border-[var(--border-subtle)] bg-[var(--bg-elevated)] flex items-center justify-end gap-3">
             {footer}
           </div>
         )}

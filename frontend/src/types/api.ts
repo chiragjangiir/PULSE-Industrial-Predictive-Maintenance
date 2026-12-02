@@ -176,4 +176,6 @@ export interface AlertItem {
   timestamp: string;
   status: 'ACTIVE' | 'ACKNOWLEDGED' | 'RESOLVED';
   suggested_action: string;
+  work_order_id?: string;
+  resolution_note?: string;
 }

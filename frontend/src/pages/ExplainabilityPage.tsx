@@ -1,36 +1,27 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { Card, CardHeader, CardTitle, CardContent, CardDescription } from '../components/ui/Card';
 import { Badge } from '../components/ui/Badge';
+import { Disclosure } from '../components/ui/Disclosure';
 import { FeatureImportanceChart } from '../components/charts/FeatureImportanceChart';
 import { pulseApi } from '../services/api/pulseApi';
+import { mockFleetMachines } from '../services/mock/mockData';
+import { MockPredictionService } from '../services/mock/mockService';
 import { ExplainabilityResponse } from '../types/api';
-import {
-  Sparkles,
-  AlertOctagon,
-  ShieldAlert,
-  Flame,
-  Gauge,
-  RotateCw,
-  Wrench,
-  HelpCircle,
-  Zap,
-} from 'lucide-react';
+import { Sparkles, HelpCircle } from 'lucide-react';
+import { cn } from '../utils/cn';
 
 export const ExplainabilityPage: React.FC = () => {
   const [data, setData] = useState<ExplainabilityResponse | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
+  const [selectedAssetId, setSelectedAssetId] = useState<string>(mockFleetMachines[0].id);
 
   useEffect(() => {
     let isMounted = true;
     async function fetchExplainability() {
       try {
         const res = await pulseApi.getExplainability();
-        if (isMounted) {
-          setData(res.data);
-          setIsLoading(false);
-        }
+        if (isMounted) setData(res.data);
       } catch {
-        if (isMounted) setIsLoading(false);
+        // fallback handled inside pulseApi
       }
     }
     fetchExplainability();
@@ -39,166 +30,197 @@ export const ExplainabilityPage: React.FC = () => {
     };
   }, []);
 
-  return (
-    <div className="space-y-6">
-      {/* Methodological Context Strip */}
-      <div className="px-3.5 py-2.5 rounded bg-[#111622] border border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-slate-300">
-        <div className="flex items-center gap-2">
-          <AlertOctagon className="w-4 h-4 text-amber-400 flex-shrink-0" />
-          <span className="text-[11px] text-slate-300 font-mono">
-            <strong className="text-amber-300 font-semibold uppercase tracking-wider">Methodology Note:</strong> TreeSHAP values reflect statistical attribution within tree ensembles, not mechanical proof of direct causation. Cross-validate with physical inspection.
-          </span>
-        </div>
-        <Badge variant="slate" size="sm">
-          Lundberg et al. 2020
-        </Badge>
-      </div>
+  const selectedAsset = useMemo(
+    () => mockFleetMachines.find((m) => m.id === selectedAssetId) || mockFleetMachines[0],
+    [selectedAssetId]
+  );
 
-      {/* Global TreeSHAP Feature Attributions */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        {/* Feature Importance Chart (7 cols) */}
+  const assetPrediction = useMemo(() => {
+    return MockPredictionService.predict({
+      machine_id: selectedAsset.id,
+      machine_type: selectedAsset.type,
+      air_temperature: selectedAsset.airTemp,
+      process_temperature: selectedAsset.processTemp,
+      rotational_speed: selectedAsset.speed,
+      torque: selectedAsset.torque,
+      tool_wear: selectedAsset.toolWear,
+    });
+  }, [selectedAsset]);
+
+  return (
+    <div className="space-y-5">
+      {/* Global + Asset-Level SHAP Analysis */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
         <div className="lg:col-span-7">
           <Card>
             <CardHeader>
               <div>
                 <CardTitle>
-                  <Sparkles className="w-4 h-4 text-cyan-400" />
+                  <Sparkles className="w-4 h-4 text-[var(--accent-telemetry)]" />
                   Global TreeSHAP Feature Attributions
                 </CardTitle>
                 <CardDescription>
-                  Mean absolute Shapley attributions across 2,000 stratified validation observations
+                  Normalized mean |SHAP| share across 2,000 stratified validation observations
                 </CardDescription>
               </div>
               <Badge variant="cyan" size="sm">
-                TreeSHAP (Lundberg et al.)
+                Global Cohort
               </Badge>
             </CardHeader>
             <CardContent>
               {data ? (
                 <FeatureImportanceChart data={data.feature_importance} />
               ) : (
-                <div className="h-72 flex items-center justify-center text-xs font-mono text-slate-400">
-                  Loading SHAP values...
+                <div className="h-72 flex items-center justify-center text-xs font-mono text-[var(--text-muted)]">
+                  Loading SHAP attributions...
                 </div>
               )}
             </CardContent>
           </Card>
         </div>
 
-        {/* Methodology & Game Theory Explanation (5 cols) */}
-        <div className="lg:col-span-5 space-y-6">
-          <Card>
-            <CardHeader>
-              <CardTitle>
-                <HelpCircle className="w-4 h-4 text-cyan-400" />
-                Explainability Methodology
-              </CardTitle>
-              <CardDescription>How PULSE computes model transparency</CardDescription>
+        {/* Instance-Level Local Asset Attribution Explorer */}
+        <div className="lg:col-span-5">
+          <Card className="h-full flex flex-col">
+            <CardHeader className="flex-wrap">
+              <div>
+                <CardTitle>
+                  <HelpCircle className="w-4 h-4 text-[var(--accent-telemetry)]" />
+                  Asset Instance SHAP Breakdown
+                </CardTitle>
+                <CardDescription>Local marginal drivers for a specific monitored machine</CardDescription>
+              </div>
             </CardHeader>
-            <CardContent className="space-y-3.5 text-xs text-slate-300 leading-relaxed font-sans">
-              <p>
-                PULSE employs <strong>TreeSHAP (Tree Shapley Additive Explanations)</strong>, an exact polynomial-time
-                algorithm derived from cooperative game theory.
-              </p>
-              <p>
-                In cooperative game theory, Shapley values allocate total payout among players based on their marginal
-                contribution. Here, individual sensor measurements act as players, and the model prediction is the
-                payout.
-              </p>
-              <div className="p-3 rounded bg-[#0a0d14] border border-slate-800 font-mono text-[11px] text-cyan-300">
-                f(x) = E[f(x)] + Σ φᵢ(x)
-                <div className="text-[10px] text-slate-400 mt-1">
-                  Prediction equals baseline expected value plus sum of all local feature contributions.
+            <CardContent className="space-y-4 flex-1">
+              <div>
+                <label
+                  htmlFor="explain-asset-select"
+                  className="block text-xs font-mono text-[var(--text-secondary)] mb-1.5 font-medium"
+                >
+                  Select Monitored Work Cell
+                </label>
+                <select
+                  id="explain-asset-select"
+                  name="explainAssetSelect"
+                  value={selectedAssetId}
+                  onChange={(e) => setSelectedAssetId(e.target.value)}
+                  className="w-full bg-[var(--bg-input)] border border-[var(--border-subtle)] rounded px-3 py-2 text-xs font-mono text-[var(--text-primary)] focus:border-[var(--border-focus)]"
+                >
+                  {mockFleetMachines.map((m) => (
+                    <option key={m.id} value={m.id}>
+                      {m.id} · {m.name} ({m.primaryRisk})
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="p-3 rounded bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-xs font-mono flex items-center justify-between">
+                <div>
+                  <span className="text-[var(--text-muted)] block text-[10px]">LOCAL OUTCOME</span>
+                  <span className="font-bold text-[var(--text-primary)]">{assetPrediction.primary_failure_mode}</span>
                 </div>
+                <span className="font-bold text-sm text-[var(--accent-telemetry-fg)] tabular-nums">
+                  {(assetPrediction.failure_probability * 100).toFixed(1)}%
+                </span>
+              </div>
+
+              <div className="divide-y divide-[var(--border-subtle)] border border-[var(--border-subtle)] rounded">
+                {(assetPrediction.feature_contributions || []).map((fc, idx) => {
+                  const isPos = fc.contribution > 0;
+                  return (
+                    <div key={idx} className="p-2.5 text-xs flex items-center justify-between gap-2">
+                      <div className="min-w-0">
+                        <div className="font-medium text-[var(--text-primary)] truncate">{fc.feature}</div>
+                        <div className="text-[11px] font-mono text-[var(--text-muted)] truncate">{fc.description}</div>
+                      </div>
+                      <span
+                        className={cn(
+                          'font-mono font-bold tabular-nums flex-shrink-0',
+                          isPos ? 'text-[var(--status-critical)]' : 'text-[var(--status-nominal)]'
+                        )}
+                      >
+                        {isPos ? `+${(fc.contribution * 100).toFixed(1)}%` : `${(fc.contribution * 100).toFixed(1)}%`}
+                      </span>
+                    </div>
+                  );
+                })}
               </div>
             </CardContent>
           </Card>
         </div>
       </div>
 
-      {/* Failure Mode Physical Drivers */}
-      <Card>
-        <CardHeader>
-          <CardTitle>
-            <ShieldAlert className="w-4 h-4 text-rose-400" />
-            Machine Failure Modes & Underlying Physical Drivers
-          </CardTitle>
-          <CardDescription>
-            Theoretical mechanics governing failure occurrences in computer numerical control (CNC) machining
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-          {/* Tool Wear Failure */}
-          <div className="p-4 rounded-lg bg-[#0e121a] border border-slate-800 space-y-2">
-            <div className="flex items-center gap-2">
-              <div className="p-1.5 rounded bg-rose-950/40 border border-rose-800/40 text-rose-400">
-                <Wrench className="w-4 h-4" />
-              </div>
-              <h4 className="text-xs font-semibold text-slate-100">Tool Wear Failure (TWF)</h4>
-            </div>
-            <p className="text-xs text-slate-400 leading-relaxed">
-              Milling blades experience cumulative abrasive wear during cutting. When cumulative usage surpasses the
-              critical 200–240 minute threshold, micro-chipping leads to sudden blade snapping.
-            </p>
+      {/* Subtle Progressive Disclosure: SHAP Mathematics, Caveat & Failure Driver Equations */}
+      <Disclosure
+        title="SHAP Methodology & Physical Failure Driver Equations"
+        summary="f(x) = E[f(x)] + Σ φᵢ(x) · TWF, HDF, PWF, OSF, RNF rules"
+      >
+        <div className="divide-y divide-[var(--border-subtle)]">
+          <div className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-[var(--text-secondary)] bg-[var(--bg-elevated)]">
+            <span>
+              <strong className="text-[var(--text-primary)]">Methodology Note (Lundberg et al.):</strong> TreeSHAP
+              values reflect additive log-odds feature attribution ({' '}
+              <code className="font-mono">f(x) = E[f(x)] + Σ φᵢ(x)</code>) rather than mechanical causation.
+            </span>
           </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-[var(--border-subtle)]">
+            <div className="p-4 space-y-2 border-b border-[var(--border-subtle)]">
+              <div className="flex items-center justify-between">
+                <h4 className="text-xs font-semibold text-[var(--text-primary)]">Tool Wear Failure (TWF)</h4>
+                <Badge variant="rose" size="sm">TWF</Badge>
+              </div>
+              <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
+                Abrasive cutting-edge wear accumulates continuously. Exceeding the 200–240 minute replacement envelope risks micro-chipping or sudden tool snap.
+              </p>
+              <div className="font-mono text-[11px] text-[var(--text-muted)]">Rule: Wear ≥ 200 min</div>
+            </div>
 
-          {/* Heat Dissipation Failure */}
-          <div className="p-4 rounded-lg bg-[#0e121a] border border-slate-800 space-y-2">
-            <div className="flex items-center gap-2">
-              <div className="p-1.5 rounded bg-amber-950/40 border border-amber-800/40 text-amber-400">
-                <Flame className="w-4 h-4" />
+            <div className="p-4 space-y-2 border-b border-[var(--border-subtle)]">
+              <div className="flex items-center justify-between">
+                <h4 className="text-xs font-semibold text-[var(--text-primary)]">Heat Dissipation (HDF)</h4>
+                <Badge variant="amber" size="sm">HDF</Badge>
               </div>
-              <h4 className="text-xs font-semibold text-slate-100">Heat Dissipation (HDF)</h4>
+              <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
+                Insufficient convective cooling when process-to-ambient differential drops below 8.6 K while spindle velocity is below 1,380 rpm.
+              </p>
+              <div className="font-mono text-[11px] text-[var(--text-muted)]">Rule: ΔT &lt; 8.6 K ∧ ω &lt; 1,380 rpm</div>
             </div>
-            <p className="text-xs text-slate-400 leading-relaxed">
-              Occurs when the temperature difference between process workpiece and ambient air falls below 8.6 K while
-              spindle rotational speed is lower than 1,380 rpm, halting forced convection cooling.
-            </p>
-          </div>
 
-          {/* Power Failure */}
-          <div className="p-4 rounded-lg bg-[#0e121a] border border-slate-800 space-y-2">
-            <div className="flex items-center gap-2">
-              <div className="p-1.5 rounded bg-indigo-950/40 border border-indigo-800/40 text-indigo-400">
-                <Zap className="w-4 h-4" />
+            <div className="p-4 space-y-2 border-b border-[var(--border-subtle)]">
+              <div className="flex items-center justify-between">
+                <h4 className="text-xs font-semibold text-[var(--text-primary)]">Power Failure (PWF)</h4>
+                <Badge variant="cyan" size="sm">PWF</Badge>
               </div>
-              <h4 className="text-xs font-semibold text-slate-100">Power Failure (PWF)</h4>
+              <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
+                Mechanical shaft power is P = (2π · ω / 60) · τ. Triggers below 3,500 W (underload stall) or above 9,000 W (drive overload).
+              </p>
+              <div className="font-mono text-[11px] text-[var(--text-muted)]">Safe Band: 3,500 W – 9,000 W</div>
             </div>
-            <p className="text-xs text-slate-400 leading-relaxed">
-              Mechanical power is <code>Power = Torque * Speed * 2π / 60</code>. If required power drops below 3,500 W
-              (underload spindle stall) or exceeds 9,000 W (electrical overload burnout), PWF triggers.
-            </p>
-          </div>
 
-          {/* Overstrain Failure */}
-          <div className="p-4 rounded-lg bg-[#0e121a] border border-slate-800 space-y-2">
-            <div className="flex items-center gap-2">
-              <div className="p-1.5 rounded bg-purple-950/40 border border-purple-800/40 text-purple-400">
-                <Gauge className="w-4 h-4" />
+            <div className="p-4 space-y-2">
+              <div className="flex items-center justify-between">
+                <h4 className="text-xs font-semibold text-[var(--text-primary)]">Overstrain Failure (OSF)</h4>
+                <Badge variant="amber" size="sm">OSF</Badge>
               </div>
-              <h4 className="text-xs font-semibold text-slate-100">Overstrain Failure (OSF)</h4>
+              <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
+                Mechanical fatigue product of tool wear and load torque exceeding structural limits: L &gt; 11,000, M &gt; 12,000, H &gt; 13,000 min·Nm.
+              </p>
+              <div className="font-mono text-[11px] text-[var(--text-muted)]">Rule: W_tool · τ &gt; Variant Limit</div>
             </div>
-            <p className="text-xs text-slate-400 leading-relaxed">
-              Caused by the product of tool wear and torque exceeding structural shear resistance limits: &gt;11,000
-              for L-series, &gt;12,000 for M-series, and &gt;13,000 for H-series variants.
-            </p>
-          </div>
 
-          {/* Random Failure */}
-          <div className="p-4 rounded-lg bg-[#0e121a] border border-slate-800 space-y-2">
-            <div className="flex items-center gap-2">
-              <div className="p-1.5 rounded bg-slate-800 text-slate-300">
-                <RotateCw className="w-4 h-4" />
+            <div className="p-4 space-y-2 md:col-span-2">
+              <div className="flex items-center justify-between">
+                <h4 className="text-xs font-semibold text-[var(--text-primary)]">Random Failure (RNF)</h4>
+                <Badge variant="slate" size="sm">RNF</Badge>
               </div>
-              <h4 className="text-xs font-semibold text-slate-100">Random Failure (RNF)</h4>
+              <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
+                Stochastic baseline anomalies (0.1% incidence) caused by material inclusions or external electrical transients uncorrelated with telemetry bounds.
+              </p>
+              <div className="font-mono text-[11px] text-[var(--text-muted)]">Baseline Incidence: ~0.1%</div>
             </div>
-            <p className="text-xs text-slate-400 leading-relaxed">
-              Unpredictable catastrophic breakdown occurring at a baseline rate of ~0.1%, representing sudden voltage
-              surges or internal material defects uncorrelated with sensor telemetry.
-            </p>
           </div>
-        </CardContent>
-      </Card>
+        </div>
+      </Disclosure>
     </div>
   );
 };

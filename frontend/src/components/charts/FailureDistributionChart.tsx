@@ -15,54 +15,57 @@ export interface FailureDistributionChartProps {
 }
 
 export const FailureDistributionChart: React.FC<FailureDistributionChartProps> = ({ data }) => {
-  const chartData = Object.entries(data).map(([key, count]) => {
-    // Extract short acronym e.g. "TWF" or clean label
-    const shortLabel = key.includes('(') ? key.split('(')[1].replace(')', '') : key;
-    return {
-      fullName: key,
-      label: shortLabel,
-      count,
-    };
-  });
-
-  // High-performance HMI single-accent discipline: slate structural bars with active highlight
-  const baseColor = '#3b82f6';
+  const chartData = Object.entries(data)
+    .filter(([key]) => key !== 'No Failure')
+    .map(([key, count]) => {
+      const shortLabel = key.includes('(') ? key.split('(')[1].replace(')', '') : key;
+      return {
+        fullName: key,
+        label: shortLabel,
+        count,
+      };
+    });
 
   return (
     <div className="w-full h-64">
-      <ResponsiveContainer width="100%" height="100%">
+      <ResponsiveContainer width="100%" height="100%" minWidth={0}>
         <BarChart data={chartData} margin={{ top: 10, right: 10, left: -10, bottom: 0 }}>
-          <CartesianGrid strokeDasharray="3 3" stroke="#1f2937" vertical={false} />
+          <CartesianGrid strokeDasharray="3 3" stroke="var(--chart-grid)" vertical={false} />
           <XAxis
             dataKey="label"
-            stroke="#64748b"
-            tick={{ fill: '#94a3b8', fontSize: 11, fontFamily: 'monospace' }}
-            tickLine={{ stroke: '#334155' }}
+            stroke="var(--chart-axis)"
+            tick={{ fill: 'var(--chart-tick)', fontSize: 11, fontFamily: 'monospace' }}
+            tickLine={false}
           />
           <YAxis
-            stroke="#64748b"
-            tick={{ fill: '#94a3b8', fontSize: 11, fontFamily: 'monospace' }}
-            tickLine={{ stroke: '#334155' }}
+            stroke="var(--chart-axis)"
+            tick={{ fill: 'var(--chart-tick)', fontSize: 11, fontFamily: 'monospace' }}
+            tickLine={false}
           />
           <Tooltip
+            cursor={{ fill: 'var(--bg-subtle)', opacity: 0.45 }}
             content={({ active, payload }) => {
               if (active && payload && payload.length) {
                 const item = payload[0].payload;
                 return (
-                  <div className="bg-[#0f172a] border border-slate-700 p-2.5 rounded shadow-lg text-xs font-mono">
-                    <p className="text-slate-200 font-semibold mb-1">{item.fullName}</p>
-                    <p className="text-cyan-400">Occurrences: {item.count} events</p>
+                  <div className="bg-[var(--chart-tooltip-bg)] border border-[var(--chart-tooltip-border)] p-2.5 rounded text-xs font-mono">
+                    <p className="text-[var(--text-primary)] font-semibold mb-1">{item.fullName}</p>
+                    <p className="text-[var(--accent-telemetry)]">Recorded events: {item.count}</p>
                   </div>
                 );
               }
               return null;
             }}
           />
-          <Bar dataKey="count" radius={[3, 3, 0, 0]} fill={baseColor}>
+          <Bar dataKey="count" radius={[2, 2, 0, 0]}>
             {chartData.map((entry, index) => (
               <Cell
                 key={`cell-${index}`}
-                fill={entry.label === 'HDF' || entry.label === 'OSF' ? '#f59e0b' : '#334155'}
+                fill={
+                  entry.label === 'HDF' || entry.label === 'OSF'
+                    ? 'var(--status-warning)'
+                    : 'var(--chart-series-muted)'
+                }
               />
             ))}
           </Bar>

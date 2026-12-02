@@ -22,44 +22,49 @@ export const Progress: React.FC<ProgressProps> = ({
 }) => {
   const percentage = Math.min(100, Math.max(0, (value / max) * 100));
 
-  let barColor = 'bg-cyan-500';
+  let barStyle = 'bg-[var(--accent-telemetry)]';
   if (variant === 'risk') {
-    if (percentage >= 70) barColor = 'bg-rose-500';
-    else if (percentage >= 42) barColor = 'bg-amber-500';
-    else barColor = 'bg-emerald-500';
+    if (percentage >= 70) barStyle = 'bg-[var(--status-critical)]';
+    else if (percentage >= 42) barStyle = 'bg-[var(--status-warning)]';
+    else barStyle = 'bg-[var(--status-nominal)]';
   } else if (variant === 'emerald') {
-    barColor = 'bg-emerald-500';
+    barStyle = 'bg-[var(--status-nominal)]';
   } else if (variant === 'amber') {
-    barColor = 'bg-amber-500';
+    barStyle = 'bg-[var(--status-warning)]';
   } else if (variant === 'rose') {
-    barColor = 'bg-rose-500';
+    barStyle = 'bg-[var(--status-critical)]';
   }
 
   const heights = {
     sm: 'h-1.5',
     md: 'h-2.5',
-    lg: 'h-4',
+    lg: 'h-3.5',
   };
 
   return (
     <div className={cn('w-full', className)}>
-      <div className={cn('relative w-full bg-slate-900 rounded-full overflow-hidden border border-slate-800', heights[size])}>
+      <div
+        className={cn(
+          'relative w-full bg-[var(--bg-subtle)] rounded-[2px] overflow-hidden border border-[var(--border-subtle)]',
+          heights[size]
+        )}
+      >
         <div
-          className={cn('h-full transition-all duration-300 rounded-full', barColor)}
+          className={cn('h-full transition-all duration-300 rounded-[1px]', barStyle)}
           style={{ width: `${percentage}%` }}
         />
         {threshold !== undefined && (
           <div
-            className="absolute top-0 bottom-0 w-0.5 bg-rose-400 z-10"
+            className="absolute top-0 bottom-0 w-0.5 bg-[var(--status-critical)] z-10"
             style={{ left: `${(threshold / max) * 100}%` }}
-            title={`Threshold: ${threshold}%`}
+            title={`Decision threshold: ${threshold}%`}
           />
         )}
       </div>
       {showValue && (
-        <div className="flex justify-between items-center text-[11px] font-mono text-slate-400 mt-1">
+        <div className="flex justify-between items-center text-[11px] font-mono text-[var(--text-muted)] mt-1">
           <span>0%</span>
-          <span className="font-semibold text-slate-200">{percentage.toFixed(1)}%</span>
+          <span className="font-semibold text-[var(--text-primary)]">{percentage.toFixed(1)}%</span>
           <span>100%</span>
         </div>
       )}

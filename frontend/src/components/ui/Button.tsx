@@ -26,25 +26,25 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
     ref
   ) => {
     const baseStyles =
-      'inline-flex items-center justify-center font-medium transition-all duration-150 focus:outline-none focus:ring-2 focus:ring-cyan-500/50 disabled:opacity-50 disabled:cursor-not-allowed select-none rounded border';
+      'inline-flex items-center justify-center whitespace-nowrap font-medium transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-[var(--border-focus)] focus-visible:outline-offset-1 disabled:opacity-50 disabled:cursor-not-allowed select-none rounded border';
 
     const variants = {
       primary:
-        'bg-cyan-500/10 text-cyan-400 border-cyan-500/40 hover:bg-cyan-500/20 hover:border-cyan-400 active:bg-cyan-500/30 shadow-sm shadow-cyan-950/50',
+        'bg-[var(--btn-primary-bg)] text-[var(--btn-primary-fg)] border-[var(--btn-primary-border)] hover:bg-[var(--btn-primary-hover)] font-semibold',
       secondary:
-        'bg-slate-800/80 text-slate-200 border-slate-700/80 hover:bg-slate-800 hover:text-white hover:border-slate-600 active:bg-slate-700',
+        'bg-[var(--bg-elevated)] text-[var(--text-primary)] border-[var(--border-strong)] hover:bg-[var(--bg-card-hover)]',
       outline:
-        'bg-transparent text-slate-300 border-slate-700 hover:bg-slate-800/50 hover:text-white hover:border-slate-600',
+        'bg-transparent text-[var(--text-secondary)] border-[var(--border-strong)] hover:bg-[var(--bg-card-hover)] hover:text-[var(--text-primary)]',
       danger:
-        'bg-rose-500/10 text-rose-400 border-rose-500/30 hover:bg-rose-500/20 hover:border-rose-400 active:bg-rose-500/30',
+        'bg-[var(--status-critical-bg)] text-[var(--status-critical-fg)] border-[var(--status-critical-border)] hover:opacity-90',
       ghost:
-        'bg-transparent text-slate-400 border-transparent hover:bg-slate-800/60 hover:text-slate-200',
+        'bg-transparent text-[var(--text-muted)] border-transparent hover:bg-[var(--bg-card-hover)] hover:text-[var(--text-primary)]',
     };
 
     const sizes = {
-      sm: 'text-xs px-2.5 py-1.5 gap-1.5',
-      md: 'text-sm px-3.5 py-2 gap-2',
-      lg: 'text-base px-5 py-2.5 gap-2.5',
+      sm: 'text-xs px-2.5 py-1.5 min-h-8 gap-1.5',
+      md: 'text-sm px-3.5 py-2 min-h-9 gap-2',
+      lg: 'text-base px-5 py-2.5 min-h-10 gap-2.5',
     };
 
     return (

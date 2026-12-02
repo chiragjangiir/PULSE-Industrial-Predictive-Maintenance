@@ -47,9 +47,9 @@ export const Modal: React.FC<ModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-      {/* Backdrop */}
+      {/* Scrim */}
       <div
-        className="fixed inset-0 bg-black/70 backdrop-blur-sm transition-opacity"
+        className="fixed inset-0 bg-[var(--bg-scrim)] transition-opacity"
         onClick={onClose}
         aria-hidden="true"
       />
@@ -59,19 +59,23 @@ export const Modal: React.FC<ModalProps> = ({
         role="dialog"
         aria-modal="true"
         className={cn(
-          'relative w-full bg-[#12161f] border border-slate-700 rounded-lg shadow-2xl z-10 overflow-hidden animate-in fade-in zoom-in-95 duration-150',
+          'relative w-full bg-[var(--bg-elevated)] border border-[var(--border-strong)] rounded z-10 overflow-hidden transition-opacity duration-150',
           maxWidths[maxWidth]
         )}
       >
         {/* Header */}
-        <div className="px-5 py-4 border-b border-slate-800 flex items-center justify-between">
+        <div className="px-5 py-4 border-b border-[var(--border-subtle)] flex items-center justify-between">
           <div>
-            <h3 className="text-base font-semibold text-slate-100">{title}</h3>
-            {description && <p className="text-xs text-slate-400 mt-0.5">{description}</p>}
+            <h3 className="text-base font-semibold text-[var(--text-primary)]">{title}</h3>
+            {description && (
+              <p className="text-xs text-[var(--text-muted)] mt-0.5">{description}</p>
+            )}
           </div>
           <button
+            type="button"
             onClick={onClose}
-            className="p-1 rounded text-slate-400 hover:text-slate-200 hover:bg-slate-800 transition-colors"
+            aria-label="Close dialog"
+            className="p-1 rounded text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-card-hover)] focus-visible:outline-2 focus-visible:outline-[var(--border-focus)] focus-visible:outline-offset-1 transition-colors"
           >
             <X className="w-4 h-4" />
           </button>
@@ -82,7 +86,7 @@ export const Modal: React.FC<ModalProps> = ({
 
         {/* Footer */}
         {footer && (
-          <div className="px-5 py-3 border-t border-slate-800 bg-slate-900/50 flex items-center justify-end gap-2">
+          <div className="px-5 py-3 border-t border-[var(--border-subtle)] bg-[var(--bg-surface)] flex items-center justify-end gap-2">
             {footer}
           </div>
         )}
