@@ -3,10 +3,11 @@ import { Drawer } from '../ui/Drawer';
 import { RiskBadge, MachineStatusBadge } from '../ui/Badge';
 import { Button } from '../ui/Button';
 import { Progress } from '../ui/Progress';
+import { SpindleSchematicSvg } from './SpindleSchematicSvg';
 import { formatTemperature } from '../../utils/formatters';
 import { useApp } from '../../context/AppContext';
 import { useNavigate } from 'react-router-dom';
-import { Activity, Gauge, Flame, RotateCw, Wrench, ShieldAlert, Cpu } from 'lucide-react';
+import { ShieldAlert, Cpu } from 'lucide-react';
 
 export const MachineDetailDrawer: React.FC = () => {
   const { selectedMachine, setSelectedMachine } = useApp();
@@ -15,14 +16,14 @@ export const MachineDetailDrawer: React.FC = () => {
   if (!selectedMachine) return null;
 
   const tempDiff = selectedMachine.processTemp - selectedMachine.airTemp;
-  // Calculate power in kW = (speed * 2 * pi / 60) * torque / 1000
   const powerKw = ((selectedMachine.speed * 2 * Math.PI) / 60) * (selectedMachine.torque / 1000);
-  const overstrainScore = (selectedMachine.toolWear * selectedMachine.torque) / 100;
+  const overstrainScore = selectedMachine.toolWear * selectedMachine.torque;
 
   const handleDiagnose = () => {
+    const m = selectedMachine;
     setSelectedMachine(null);
     navigate(
-      `/predict?type=${selectedMachine.type}&air=${selectedMachine.airTemp}&proc=${selectedMachine.processTemp}&speed=${selectedMachine.speed}&torque=${selectedMachine.torque}&wear=${selectedMachine.toolWear}&id=${selectedMachine.id}`
+      `/predict?type=${m.type}&air=${m.airTemp}&proc=${m.processTemp}&speed=${m.speed}&torque=${m.torque}&wear=${m.toolWear}&id=${m.id}`
     );
   };
 
@@ -31,7 +32,7 @@ export const MachineDetailDrawer: React.FC = () => {
       isOpen={Boolean(selectedMachine)}
       onClose={() => setSelectedMachine(null)}
       title={selectedMachine.name}
-      subtitle={`ID: ${selectedMachine.id} • Variant: ${selectedMachine.type}-Series • ${selectedMachine.location}`}
+      subtitle={`ID: ${selectedMachine.id} · Variant: ${selectedMachine.type}-Series · ${selectedMachine.location}`}
       width="lg"
       footer={
         <>
@@ -45,15 +46,15 @@ export const MachineDetailDrawer: React.FC = () => {
       }
     >
       {/* Top Status & Risk Overview */}
-      <div className="grid grid-cols-2 gap-3 p-4 rounded-lg bg-[#141923] border border-slate-800">
+      <div className="grid grid-cols-2 gap-3 p-4 rounded bg-[var(--bg-elevated)] border border-[var(--border-subtle)]">
         <div>
-          <span className="text-[10px] font-mono uppercase text-slate-400">Operational State</span>
+          <span className="text-[10px] font-mono uppercase text-[var(--text-muted)]">Operational State</span>
           <div className="mt-1">
             <MachineStatusBadge status={selectedMachine.status} />
           </div>
         </div>
         <div>
-          <span className="text-[10px] font-mono uppercase text-slate-400">Failure Risk Assessment</span>
+          <span className="text-[10px] font-mono uppercase text-[var(--text-muted)]">Failure Risk Assessment</span>
           <div className="mt-1 flex items-center gap-2">
             <RiskBadge
               level={
@@ -66,7 +67,7 @@ export const MachineDetailDrawer: React.FC = () => {
                   : 'LOW'
               }
             />
-            <span className="font-mono text-xs font-semibold text-slate-200">
+            <span className="font-mono text-xs font-semibold text-[var(--text-primary)] tabular-nums">
               {(selectedMachine.riskScore * 100).toFixed(1)}%
             </span>
           </div>
@@ -75,82 +76,88 @@ export const MachineDetailDrawer: React.FC = () => {
 
       {/* Primary Risk Warning if elevated */}
       {selectedMachine.riskScore >= 0.42 && (
-        <div className="p-3.5 rounded-lg bg-rose-950/30 border border-rose-800/60 flex items-start gap-3 text-xs text-rose-300">
-          <ShieldAlert className="w-5 h-5 text-rose-400 flex-shrink-0 mt-0.5" />
+        <div className="p-3.5 rounded bg-[var(--status-critical-bg)] border border-[var(--status-critical-border)] flex items-start gap-3 text-xs text-[var(--status-critical-fg)]">
+          <ShieldAlert className="w-5 h-5 flex-shrink-0 mt-0.5" />
           <div>
-            <span className="font-semibold text-rose-200 block mb-0.5">Elevated Failure Likelihood</span>
+            <span className="font-semibold block mb-0.5">Elevated Failure Likelihood</span>
             <span>
-              Telemetry indicates probable <strong>{selectedMachine.primaryRisk}</strong>. Review spindle parameters
-              and thermal dissipation metrics below.
+              Telemetry indicates probable <strong>{selectedMachine.primaryRisk}</strong>. Review spindle parameters and thermal dissipation metrics below.
             </span>
           </div>
         </div>
       )}
 
+      {/* Visual Subsystem Schematic */}
+      <SpindleSchematicSvg
+        machineId={selectedMachine.id}
+        speed={selectedMachine.speed}
+        torque={selectedMachine.torque}
+        airTemp={selectedMachine.airTemp}
+        processTemp={selectedMachine.processTemp}
+        toolWear={selectedMachine.toolWear}
+      />
+
       {/* Sensor Metrics Breakdown */}
-      <div className="space-y-4">
-        <h4 className="text-xs font-mono uppercase tracking-wider text-slate-400 font-semibold flex items-center gap-2">
-          <Activity className="w-4 h-4 text-cyan-400" />
+      <div className="space-y-3">
+        <h4 className="text-xs font-mono uppercase tracking-wider text-[var(--text-muted)] font-semibold">
           Active Telemetry Parameters
         </h4>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          {/* Air Temperature */}
-          <div className="p-3 rounded bg-[#131822] border border-slate-800">
-            <div className="flex items-center justify-between text-xs text-slate-400 mb-1">
-              <span className="flex items-center gap-1.5">
-                <Flame className="w-3.5 h-3.5 text-amber-400" /> Air Temperature
+          <div className="p-3 rounded bg-[var(--bg-elevated)] border border-[var(--border-subtle)]">
+            <div className="flex items-center justify-between text-xs text-[var(--text-secondary)] mb-1">
+              <span>Air Temperature</span>
+              <span className="font-mono text-[var(--text-primary)] font-semibold tabular-nums">
+                {selectedMachine.airTemp.toFixed(1)} K
               </span>
-              <span className="font-mono text-slate-200 font-semibold">{selectedMachine.airTemp} K</span>
             </div>
-            <div className="text-[11px] text-slate-400">
+            <div className="text-[11px] font-mono text-[var(--text-muted)]">
               {formatTemperature(selectedMachine.airTemp, true)}
             </div>
           </div>
 
-          {/* Process Temperature */}
-          <div className="p-3 rounded bg-[#131822] border border-slate-800">
-            <div className="flex items-center justify-between text-xs text-slate-400 mb-1">
-              <span className="flex items-center gap-1.5">
-                <Flame className="w-3.5 h-3.5 text-rose-400" /> Process Temperature
+          <div className="p-3 rounded bg-[var(--bg-elevated)] border border-[var(--border-subtle)]">
+            <div className="flex items-center justify-between text-xs text-[var(--text-secondary)] mb-1">
+              <span>Process Temperature</span>
+              <span className="font-mono text-[var(--text-primary)] font-semibold tabular-nums">
+                {selectedMachine.processTemp.toFixed(1)} K
               </span>
-              <span className="font-mono text-slate-200 font-semibold">{selectedMachine.processTemp} K</span>
             </div>
-            <div className="text-[11px] text-slate-400">
-              Delta: <span className={tempDiff < 8.6 ? 'text-rose-400 font-semibold' : 'text-slate-300'}>{tempDiff.toFixed(1)} K</span> (min safe 8.6 K)
+            <div className="text-[11px] font-mono text-[var(--text-muted)]">
+              Thermal Delta:{' '}
+              <span className={tempDiff < 8.6 ? 'text-[var(--status-critical)] font-semibold' : 'text-[var(--text-primary)]'}>
+                {tempDiff.toFixed(1)} K
+              </span>{' '}
+              (min safe 8.6 K)
             </div>
           </div>
 
-          {/* Rotational Speed */}
-          <div className="p-3 rounded bg-[#131822] border border-slate-800">
-            <div className="flex items-center justify-between text-xs text-slate-400 mb-1">
-              <span className="flex items-center gap-1.5">
-                <RotateCw className="w-3.5 h-3.5 text-cyan-400" /> Rotational Speed
+          <div className="p-3 rounded bg-[var(--bg-elevated)] border border-[var(--border-subtle)]">
+            <div className="flex items-center justify-between text-xs text-[var(--text-secondary)] mb-1">
+              <span>Rotational Speed</span>
+              <span className="font-mono text-[var(--text-primary)] font-semibold tabular-nums">
+                {selectedMachine.speed} rpm
               </span>
-              <span className="font-mono text-slate-200 font-semibold">{selectedMachine.speed} rpm</span>
             </div>
-            <div className="text-[11px] text-slate-400">Normal Range: 1,380 - 2,800 rpm</div>
+            <div className="text-[11px] font-mono text-[var(--text-muted)]">Safe range: 1,380 - 2,800 rpm</div>
           </div>
 
-          {/* Torque */}
-          <div className="p-3 rounded bg-[#131822] border border-slate-800">
-            <div className="flex items-center justify-between text-xs text-slate-400 mb-1">
-              <span className="flex items-center gap-1.5">
-                <Gauge className="w-3.5 h-3.5 text-indigo-400" /> Load Torque
+          <div className="p-3 rounded bg-[var(--bg-elevated)] border border-[var(--border-subtle)]">
+            <div className="flex items-center justify-between text-xs text-[var(--text-secondary)] mb-1">
+              <span>Load Torque</span>
+              <span className="font-mono text-[var(--text-primary)] font-semibold tabular-nums">
+                {selectedMachine.torque.toFixed(1)} Nm
               </span>
-              <span className="font-mono text-slate-200 font-semibold">{selectedMachine.torque} Nm</span>
             </div>
-            <div className="text-[11px] text-slate-400">Calculated Power: {powerKw.toFixed(2)} kW</div>
+            <div className="text-[11px] font-mono text-[var(--text-muted)]">Calculated Power: {powerKw.toFixed(2)} kW</div>
           </div>
         </div>
 
         {/* Tool Wear Meter */}
-        <div className="p-3.5 rounded bg-[#131822] border border-slate-800 space-y-2">
+        <div className="p-3.5 rounded bg-[var(--bg-elevated)] border border-[var(--border-subtle)] space-y-2">
           <div className="flex items-center justify-between text-xs">
-            <span className="text-slate-300 flex items-center gap-1.5 font-medium">
-              <Wrench className="w-3.5 h-3.5 text-cyan-400" /> Cumulative Tool Wear
-            </span>
-            <span className="font-mono text-xs font-semibold text-slate-200">
+            <span className="text-[var(--text-secondary)] font-medium">Cumulative Tool Wear</span>
+            <span className="font-mono text-xs font-semibold text-[var(--text-primary)] tabular-nums">
               {selectedMachine.toolWear} / 240 min
             </span>
           </div>
@@ -161,27 +168,29 @@ export const MachineDetailDrawer: React.FC = () => {
             variant={selectedMachine.toolWear >= 200 ? 'rose' : selectedMachine.toolWear >= 160 ? 'amber' : 'cyan'}
             size="md"
           />
-          <div className="flex justify-between text-[10px] font-mono text-slate-400">
+          <div className="flex justify-between text-[10px] font-mono text-[var(--text-muted)]">
             <span>Fresh Blade (0 min)</span>
-            <span className="text-amber-400">Warning (160 min)</span>
-            <span className="text-rose-400">Critical Limit (200+ min)</span>
+            <span className="text-[var(--status-warning-fg)]">Warning (160 min)</span>
+            <span className="text-[var(--status-critical-fg)]">Critical Limit (200+ min)</span>
           </div>
         </div>
       </div>
 
       {/* Operational Metadata */}
-      <div className="border-t border-slate-800/80 pt-4 space-y-2 text-xs">
-        <div className="flex justify-between py-1 border-b border-slate-800/40">
-          <span className="text-slate-400">Total Operational Hours:</span>
-          <span className="font-mono text-slate-200">{selectedMachine.hoursOnline} hrs</span>
+      <div className="border-t border-[var(--border-subtle)] pt-4 space-y-2 text-xs">
+        <div className="flex justify-between py-1 border-b border-[var(--border-subtle)]">
+          <span className="text-[var(--text-muted)]">Total Operational Hours</span>
+          <span className="font-mono text-[var(--text-primary)] tabular-nums">{selectedMachine.hoursOnline} hrs</span>
         </div>
-        <div className="flex justify-between py-1 border-b border-slate-800/40">
-          <span className="text-slate-400">Last Maintenance Inspection:</span>
-          <span className="font-mono text-slate-200">{selectedMachine.lastInspection}</span>
+        <div className="flex justify-between py-1 border-b border-[var(--border-subtle)]">
+          <span className="text-[var(--text-muted)]">Last Maintenance Inspection</span>
+          <span className="font-mono text-[var(--text-primary)]">{selectedMachine.lastInspection}</span>
         </div>
         <div className="flex justify-between py-1">
-          <span className="text-slate-400">Composite Overstrain Metric:</span>
-          <span className="font-mono text-slate-200">{overstrainScore.toFixed(0)} / 120</span>
+          <span className="text-[var(--text-muted)]">Tool Wear x Torque Stress Product</span>
+          <span className="font-mono text-[var(--text-primary)] tabular-nums">
+            {overstrainScore.toLocaleString()} min·Nm
+          </span>
         </div>
       </div>
     </Drawer>

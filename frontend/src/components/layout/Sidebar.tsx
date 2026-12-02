@@ -1,6 +1,7 @@
 import React from 'react';
 import { NavLink } from 'react-router-dom';
 import { cn } from '../../utils/cn';
+import { Tooltip } from '../ui/Tooltip';
 import {
   LayoutDashboard,
   Cpu,
@@ -14,7 +15,6 @@ import {
   ChevronLeft,
   ChevronRight,
   Server,
-  Zap,
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 
@@ -72,50 +72,63 @@ export const Sidebar: React.FC<SidebarProps> = ({
     },
     {
       group: 'Documentation',
-      items: [
-        { name: 'Project & References', path: '/about', icon: <Info className="w-4 h-4" /> },
-      ],
+      items: [{ name: 'Project & References', path: '/about', icon: <Info className="w-4 h-4" /> }],
     },
   ];
 
   return (
     <>
-      {/* Mobile Backdrop */}
+      {/* Mobile Scrim */}
       {isMobileOpen && (
         <div
-          className="fixed inset-0 bg-black/70 z-40 lg:hidden backdrop-blur-xs"
+          className="fixed inset-0 bg-[var(--bg-scrim)] z-40 lg:hidden"
           onClick={onMobileClose}
+          aria-hidden="true"
         />
       )}
 
       {/* Sidebar Container */}
       <aside
+        aria-label="Primary application navigation"
         className={cn(
-          'fixed lg:static top-0 bottom-0 left-0 z-50 flex flex-col bg-[#0b0e14] border-r border-slate-800/90 transition-all duration-200 select-none',
-          isCollapsed ? 'w-18' : 'w-64',
+          'fixed lg:static top-0 bottom-0 left-0 z-50 flex flex-col bg-[var(--bg-surface)] border-r border-[var(--border-subtle)] transition-all duration-200 select-none',
+          isCollapsed ? 'w-16' : 'w-60',
           isMobileOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'
         )}
       >
         {/* Brand Header */}
-        <div className="h-16 flex items-center justify-between px-4 border-b border-slate-800/80 bg-[#0d1118]">
-          <div className="flex items-center gap-3 overflow-hidden">
-            <div className="w-8 h-8 rounded bg-slate-800 border border-slate-700 flex items-center justify-center flex-shrink-0 text-sky-400">
-              <Zap className="w-4 h-4 fill-sky-400/20 text-sky-400" />
+        <div className="h-14 flex items-center justify-between px-3.5 border-b border-[var(--border-subtle)] bg-[var(--bg-elevated)]">
+          <div className="flex items-center gap-2.5 overflow-hidden">
+            {/* Custom Industrial Waveform Emblem */}
+            <div className="w-8 h-8 rounded bg-[#0F172A] border border-slate-700 flex items-center justify-center flex-shrink-0">
+              <svg viewBox="0 0 24 24" className="w-4 h-4" fill="none" aria-hidden="true">
+                <path
+                  d="M2 13H6.5L9 6.5L12.5 18.5L15.8 10L17.6 13H22"
+                  stroke="#38BDF8"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+                <circle cx="17.6" cy="13" r="1.6" fill="#F59E0B" />
+              </svg>
             </div>
             {!isCollapsed && (
-              <div className="flex flex-col">
-                <span className="font-mono text-base font-bold tracking-wider text-slate-100 leading-tight">
+              <div className="flex flex-col min-w-0">
+                <span className="font-mono text-sm font-bold tracking-wider text-[var(--text-primary)] leading-tight">
                   PULSE
                 </span>
-                <span className="text-[10px] text-slate-400 font-mono tracking-wider uppercase">
+                <span className="text-[10px] text-[var(--text-muted)] font-mono tracking-wider uppercase truncate">
                   Reliability Workbench
                 </span>
               </div>
             )}
           </div>
           <button
+            type="button"
             onClick={onToggle}
-            className="hidden lg:flex p-1 rounded text-slate-400 hover:text-slate-100 hover:bg-slate-800 transition-colors"
+            aria-expanded={!isCollapsed}
+            aria-label={isCollapsed ? 'Expand sidebar navigation' : 'Collapse sidebar navigation'}
+            className="hidden lg:flex p-1.5 rounded text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-card-hover)] transition-colors"
             title={isCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
           >
             {isCollapsed ? <ChevronRight className="w-4 h-4" /> : <ChevronLeft className="w-4 h-4" />}
@@ -123,65 +136,88 @@ export const Sidebar: React.FC<SidebarProps> = ({
         </div>
 
         {/* Navigation Links */}
-        <div className="flex-1 overflow-y-auto py-4 px-3 space-y-6">
+        <nav className="flex-1 overflow-y-auto py-3 px-2.5 space-y-5">
           {navGroups.map((group) => (
             <div key={group.group} className="space-y-1">
               {!isCollapsed && (
-                <div className="px-3 text-[10px] font-mono uppercase tracking-wider text-slate-400 mb-2 font-semibold">
+                <div className="px-2.5 text-[10px] font-mono uppercase tracking-wider text-[var(--text-muted)] mb-1.5 font-semibold">
                   {group.group}
                 </div>
               )}
-              {group.items.map((item) => (
-                <NavLink
-                  key={item.path}
-                  to={item.path}
-                  onClick={onMobileClose}
-                  className={({ isActive }) =>
-                    cn(
-                      'flex items-center gap-3 px-3 py-2 text-xs font-medium rounded transition-colors relative group',
-                      isActive
-                        ? 'bg-slate-800/90 text-sky-400 border-l-2 border-l-sky-400 border-slate-700/50 font-medium'
-                        : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/50 border border-transparent'
-                    )
-                  }
-                  title={isCollapsed ? item.name : undefined}
-                >
-                  <span className="flex-shrink-0">{item.icon}</span>
-                  {!isCollapsed && <span className="truncate">{item.name}</span>}
-                  {item.badge !== undefined && !isCollapsed && (
-                    <span className="ml-auto text-[10px] px-1.5 py-0.5 rounded-full font-mono bg-rose-500/20 text-rose-400 border border-rose-500/40">
-                      {item.badge}
-                    </span>
-                  )}
-                  {isCollapsed && item.badge !== undefined && (
-                    <span className="absolute top-1 right-1 w-2 h-2 rounded-full bg-rose-500" />
-                  )}
-                </NavLink>
-              ))}
+              {group.items.map((item) => {
+                const linkEl = (
+                  <NavLink
+                    key={item.path}
+                    to={item.path}
+                    onClick={onMobileClose}
+                    aria-label={item.name}
+                    className={({ isActive }) =>
+                      cn(
+                        'w-full flex items-center gap-2.5 px-2.5 py-2 text-xs font-medium rounded transition-colors relative',
+                        isCollapsed && 'justify-center px-0',
+                        isActive
+                          ? 'bg-[var(--accent-telemetry-bg)] text-[var(--accent-telemetry-fg)] border-l-2 border-l-[var(--accent-telemetry)] font-semibold'
+                          : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-card-hover)] border border-transparent'
+                      )
+                    }
+                  >
+                    <span className="flex-shrink-0">{item.icon}</span>
+                    {!isCollapsed && <span className="truncate">{item.name}</span>}
+                    {item.badge !== undefined && !isCollapsed && (
+                      <span className="ml-auto text-[10px] px-1.5 py-0.5 rounded-[2px] font-mono font-semibold bg-[var(--status-critical-bg)] text-[var(--status-critical-fg)] border border-[var(--status-critical-border)]">
+                        {item.badge}
+                      </span>
+                    )}
+                    {isCollapsed && item.badge !== undefined && (
+                      <span
+                        className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-[var(--status-critical)]"
+                        aria-label={`${item.badge} active alerts`}
+                      />
+                    )}
+                  </NavLink>
+                );
+
+                return isCollapsed ? (
+                  <Tooltip key={item.path} content={item.name} position="right" className="w-full">
+                    {linkEl}
+                  </Tooltip>
+                ) : (
+                  linkEl
+                );
+              })}
             </div>
           ))}
-        </div>
+        </nav>
 
-        {/* Backend Connectivity Status Widget */}
-        <div className="p-3 border-t border-slate-800/80 bg-[#0d1118]">
+        {/* Backend Connectivity Status Footer */}
+        <div className="p-2.5 border-t border-[var(--border-subtle)] bg-[var(--bg-elevated)]">
           <div
             className={cn(
-              'rounded p-2 border flex items-center gap-2.5 transition-colors',
+              'rounded p-2 border flex items-center gap-2 transition-colors',
+              isCollapsed && 'justify-center',
               isDemoMode
-                ? 'bg-amber-950/20 border-amber-800/40 text-amber-400'
+                ? 'bg-[var(--status-warning-bg)] border-[var(--status-warning-border)] text-[var(--status-warning-fg)]'
                 : isBackendHealthy
-                ? 'bg-emerald-950/20 border-emerald-800/40 text-emerald-400'
-                : 'bg-slate-900 border-slate-800 text-slate-400'
+                ? 'bg-[var(--status-nominal-bg)] border-[var(--status-nominal-border)] text-[var(--status-nominal-fg)]'
+                : 'bg-[var(--bg-surface)] border-[var(--border-subtle)] text-[var(--text-secondary)]'
             )}
           >
             <Server className="w-4 h-4 flex-shrink-0" />
             {!isCollapsed && (
               <div className="flex flex-col min-w-0">
-                <span className="text-[10px] font-mono font-semibold uppercase tracking-wider">
-                  {isDemoMode ? 'SIMULATION MODE' : isBackendHealthy ? 'FASTAPI CONNECTED' : 'BACKEND OFFLINE'}
+                <span className="text-[10px] font-mono font-semibold uppercase tracking-wider truncate">
+                  {isDemoMode
+                    ? 'BENCHMARK REPLAY'
+                    : isBackendHealthy
+                    ? 'FASTAPI CONNECTED'
+                    : 'BACKEND OFFLINE'}
                 </span>
-                <span className="text-[9px] text-slate-400 font-mono truncate">
-                  {isDemoMode ? 'AI4I 2020 Offline Sim' : isBackendHealthy ? 'v1.2.0-xgboost' : 'Falling back to mock'}
+                <span className="text-[10px] text-[var(--text-muted)] font-mono truncate">
+                  {isDemoMode
+                    ? 'AI4I 2020 Domain Sim'
+                    : isBackendHealthy
+                    ? 'v1.2.0 Calibrated'
+                    : 'Mock physics fallback'}
                 </span>
               </div>
             )}

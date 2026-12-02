@@ -1,35 +1,28 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { Card, CardHeader, CardTitle, CardContent, CardDescription } from '../components/ui/Card';
 import { Badge } from '../components/ui/Badge';
+import { Button } from '../components/ui/Button';
+import { Disclosure } from '../components/ui/Disclosure';
 import { RocPrChart } from '../components/charts/RocPrChart';
 import { ConfusionMatrixChart } from '../components/charts/ConfusionMatrixChart';
 import { pulseApi } from '../services/api/pulseApi';
 import { ModelMetricsResponse, EvaluatedModel } from '../types/api';
-import {
-  FlaskConical,
-  Award,
-  Sliders,
-  TrendingUp,
-  Cpu,
-} from 'lucide-react';
+import { FlaskConical, Award, Sliders, TrendingUp, Cpu } from 'lucide-react';
+import { cn } from '../utils/cn';
 
 export const ModelLabPage: React.FC = () => {
   const [metrics, setMetrics] = useState<ModelMetricsResponse | null>(null);
   const [selectedModelId, setSelectedModelId] = useState<string>('xgboost');
   const [thresholdSlider, setThresholdSlider] = useState<number>(0.42);
-  const [_isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
     let isMounted = true;
     async function fetchMetrics() {
       try {
         const res = await pulseApi.getMetrics();
-        if (isMounted) {
-          setMetrics(res.data);
-          setIsLoading(false);
-        }
+        if (isMounted) setMetrics(res.data);
       } catch {
-        if (isMounted) setIsLoading(false);
+        // fallback handled inside pulseApi
       }
     }
     fetchMetrics();
@@ -42,22 +35,41 @@ export const ModelLabPage: React.FC = () => {
     (m) => m.id === selectedModelId
   );
 
-  // Dynamic simulated metrics based on threshold slider
-  // Lower threshold = higher recall, lower precision
-  // Higher threshold = higher precision, lower recall
-  const dynamicRecall = Math.min(0.98, Math.max(0.4, 0.825 + (0.42 - thresholdSlider) * 0.45));
-  const dynamicPrecision = Math.min(0.97, Math.max(0.3, 0.884 - (0.42 - thresholdSlider) * 0.55));
-  const dynamicF1 = (2 * dynamicPrecision * dynamicRecall) / (dynamicPrecision + dynamicRecall);
+  // Interpolate operating point precision/recall directly from curve data around threshold
+  const interpolatedOperatingPoint = useMemo(() => {
+    const baseRecall = selectedModel?.recall ?? 0.809;
+    const basePrecision = selectedModel?.precision ?? 0.902;
+    const prCurve = metrics?.precision_recall_curve;
+    if (selectedModelId === 'xgboost' && prCurve && prCurve.length > 1) {
+      const sorted = [...prCurve].sort((a, b) => b.threshold - a.threshold);
+      for (let i = 0; i < sorted.length - 1; i++) {
+        const p1 = sorted[i];
+        const p2 = sorted[i + 1];
+        if (thresholdSlider <= p1.threshold && thresholdSlider >= p2.threshold) {
+          const alpha = (p1.threshold - thresholdSlider) / (p1.threshold - p2.threshold || 1);
+          const rec = (p1.recall ?? baseRecall) + alpha * ((p2.recall ?? baseRecall) - (p1.recall ?? baseRecall));
+          const prec =
+            (p1.precision ?? basePrecision) + alpha * ((p2.precision ?? basePrecision) - (p1.precision ?? basePrecision));
+          const f1 = rec + prec > 0 ? (2 * rec * prec) / (rec + prec) : 0;
+          return { recall: rec, precision: prec, f1 };
+        }
+      }
+    }
+    const delta = 0.42 - thresholdSlider;
+    const rec = Math.min(0.98, Math.max(0.35, baseRecall + delta * 0.42));
+    const prec = Math.min(0.97, Math.max(0.15, basePrecision - delta * 0.5));
+    const f1 = rec + prec > 0 ? (2 * rec * prec) / (rec + prec) : 0;
+    return { recall: rec, precision: prec, f1 };
+  }, [metrics, selectedModel, selectedModelId, thresholdSlider]);
 
   return (
-    <div className="space-y-6">
-      {/* Notice Banner */}
-      <div className="p-3.5 rounded-lg bg-slate-900 border border-slate-800 flex items-center justify-between text-xs text-slate-300">
+    <div className="space-y-5">
+      {/* Methodological Notice */}
+      <div className="p-3.5 rounded bg-[var(--bg-surface)] border border-[var(--border-subtle)] flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--text-secondary)]">
         <div className="flex items-center gap-2">
-          <FlaskConical className="w-4 h-4 text-cyan-400 flex-shrink-0" />
+          <FlaskConical className="w-4 h-4 text-[var(--accent-telemetry)] flex-shrink-0" />
           <span>
-            <strong>CROSS-MODEL VALIDATION LAB:</strong> Performance benchmarks evaluated across 2,000 stratified
-            holdout test observations (20% test split). Stratified K-Fold cross-validation applied.
+            <strong className="text-[var(--text-primary)]">Cross-Model Validation Lab:</strong> Benchmarks evaluated on 2,000 stratified holdout observations (20% test split, 3.39% baseline failure rate).
           </span>
         </div>
         <Badge variant="cyan" size="sm">
@@ -70,53 +82,70 @@ export const ModelLabPage: React.FC = () => {
         <CardHeader>
           <div>
             <CardTitle>
-              <Award className="w-4 h-4 text-cyan-400" />
+              <Award className="w-4 h-4 text-[var(--accent-telemetry)]" />
               Candidate Model Benchmark Comparison
             </CardTitle>
             <CardDescription>
-              Click any model row to inspect its confusion matrix and operating curve
+              Select a candidate architecture row to inspect its holdout confusion matrix &amp; operating baseline
             </CardDescription>
           </div>
         </CardHeader>
         <CardContent className="p-0">
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs font-mono">
-              <thead className="bg-[#0b0e14] border-b border-slate-800 text-slate-400 uppercase text-[10px] tracking-wider">
+              <thead className="bg-[var(--bg-elevated)] border-b border-[var(--border-subtle)] text-[var(--text-muted)] uppercase text-[10px] tracking-wider">
                 <tr>
-                  <th className="py-3 px-4">Algorithm / Model Architecture</th>
-                  <th className="py-3 px-3">Accuracy</th>
-                  <th className="py-3 px-3">Precision (PPV)</th>
-                  <th className="py-3 px-3">Recall (Catch Rate)</th>
-                  <th className="py-3 px-3">F1-Score</th>
-                  <th className="py-3 px-3">ROC-AUC</th>
-                  <th className="py-3 px-3">PR-AUC</th>
-                  <th className="py-3 px-4 text-right">Status</th>
+                  <th scope="col" className="py-3 px-4">Algorithm / Model Architecture</th>
+                  <th scope="col" className="py-3 px-3">Accuracy</th>
+                  <th scope="col" className="py-3 px-3">Precision (PPV)</th>
+                  <th scope="col" className="py-3 px-3">Recall (Catch Rate)</th>
+                  <th scope="col" className="py-3 px-3">F1-Score</th>
+                  <th scope="col" className="py-3 px-3">ROC-AUC</th>
+                  <th scope="col" className="py-3 px-3">PR-AUC</th>
+                  <th scope="col" className="py-3 px-4 text-right">Status</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-800/70 text-slate-200">
+              <tbody className="divide-y divide-[var(--border-subtle)] text-[var(--text-secondary)] tabular-nums">
                 {metrics?.evaluated_models.map((m) => {
                   const isSelected = m.id === selectedModelId;
-                  const isProduction = m.id === 'xgboost';
+                  const isProduction = m.id === 'xgboost' || m.id.includes('gradient_boosting');
 
                   return (
                     <tr
                       key={m.id}
                       onClick={() => setSelectedModelId(m.id)}
-                      className={`cursor-pointer transition-colors ${
-                        isSelected ? 'bg-cyan-950/30 text-white font-semibold' : 'hover:bg-slate-800/40'
-                      }`}
+                      tabIndex={0}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault();
+                          setSelectedModelId(m.id);
+                        }
+                      }}
+                      aria-selected={isSelected}
+                      className={cn(
+                        'cursor-pointer transition-colors',
+                        isSelected
+                          ? 'bg-[var(--accent-telemetry-bg)] text-[var(--text-primary)] font-semibold border-l-[3px] border-l-[var(--accent-telemetry)]'
+                          : 'hover:bg-[var(--bg-card-hover)]'
+                      )}
                     >
-                      <td className="py-3.5 px-4 font-bold flex items-center gap-2">
-                        {isProduction && <Award className="w-4 h-4 text-cyan-400 flex-shrink-0" />}
+                      <td className="py-3 px-4 font-bold flex items-center gap-2 text-[var(--text-primary)]">
+                        {isProduction && (
+                          <Award className="w-4 h-4 text-[var(--accent-telemetry)] flex-shrink-0" />
+                        )}
                         <span>{m.name}</span>
                       </td>
-                      <td className="py-3.5 px-3">{(m.accuracy * 100).toFixed(1)}%</td>
-                      <td className="py-3.5 px-3">{(m.precision * 100).toFixed(1)}%</td>
-                      <td className="py-3.5 px-3">{(m.recall * 100).toFixed(1)}%</td>
-                      <td className="py-3.5 px-3 text-cyan-400 font-bold">{(m.f1_score * 100).toFixed(1)}%</td>
-                      <td className="py-3.5 px-3 font-semibold">{(m.roc_auc * 100).toFixed(1)}%</td>
-                      <td className="py-3.5 px-3 font-semibold text-emerald-400">{(m.pr_auc * 100).toFixed(1)}%</td>
-                      <td className="py-3.5 px-4 text-right">
+                      <td className="py-3 px-3">{(m.accuracy * 100).toFixed(1)}%</td>
+                      <td className="py-3 px-3">{(m.precision * 100).toFixed(1)}%</td>
+                      <td className="py-3 px-3">{(m.recall * 100).toFixed(1)}%</td>
+                      <td className="py-3 px-3 text-[var(--accent-telemetry-fg)] font-bold">
+                        {(m.f1_score * 100).toFixed(1)}%
+                      </td>
+                      <td className="py-3 px-3 font-semibold">{(m.roc_auc * 100).toFixed(1)}%</td>
+                      <td className="py-3 px-3 font-semibold text-[var(--status-nominal-fg)]">
+                        {(m.pr_auc * 100).toFixed(1)}%
+                      </td>
+                      <td className="py-3 px-4 text-right">
                         {isProduction ? (
                           <Badge variant="cyan" size="sm">
                             DEPLOYED
@@ -136,144 +165,173 @@ export const ModelLabPage: React.FC = () => {
         </CardContent>
       </Card>
 
-      {/* Selected Model Deep Dive: Curves & Confusion Matrix */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        {/* ROC & PR Operating Curves (7 cols) */}
-        <div className="lg:col-span-7 space-y-6">
-          <Card>
-            <CardHeader>
-              <div>
-                <CardTitle>
-                  <TrendingUp className="w-4 h-4 text-cyan-400" />
-                  Receiver Operating Characteristic (ROC Curve)
-                </CardTitle>
-                <CardDescription>
-                  True Positive Rate (Sensitivity) vs False Positive Rate across all probability cutoffs
-                </CardDescription>
-              </div>
-              <Badge variant="emerald" size="sm">
-                AUC: {selectedModel ? (selectedModel.roc_auc * 100).toFixed(1) : '97.8'}%
-              </Badge>
-            </CardHeader>
-            <CardContent>
-              {metrics && <RocPrChart type="roc" data={metrics.roc_curve} threshold={thresholdSlider} />}
-            </CardContent>
-          </Card>
+      {/* Primary Calibration Summary & Threshold Simulator */}
+      <Card>
+        <CardHeader>
+          <div>
+            <CardTitle>
+              <Sliders className="w-4 h-4 text-[var(--accent-telemetry)]" />
+              Decision Threshold Calibration Simulator
+            </CardTitle>
+            <CardDescription>
+              Tune decision cutoff τ to balance caught failures against precautionary inspection load
+            </CardDescription>
+          </div>
+          <Badge variant="emerald" size="sm">
+            Selected: {selectedModel ? `${(selectedModel.recall * 100).toFixed(1)}% Catch · ${(selectedModel.precision * 100).toFixed(1)}% Precision` : 'Calibrated'}
+          </Badge>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div className="p-3.5 rounded bg-[var(--bg-elevated)] border border-[var(--border-subtle)] space-y-2.5">
+            <div className="flex justify-between items-center text-xs font-mono">
+              <label htmlFor="threshold-cutoff-slider" className="text-[var(--text-secondary)]">
+                Active Decision Cutoff:
+              </label>
+              <span className="text-sm font-bold text-[var(--accent-telemetry-fg)] tabular-nums">
+                τ = {thresholdSlider.toFixed(2)}
+              </span>
+            </div>
+            <input
+              id="threshold-cutoff-slider"
+              name="decisionThreshold"
+              type="range"
+              min="0.10"
+              max="0.80"
+              step="0.01"
+              value={thresholdSlider}
+              aria-label="Decision threshold cutoff"
+              aria-valuemin={0.1}
+              aria-valuemax={0.8}
+              aria-valuenow={thresholdSlider}
+              aria-valuetext={`Threshold ${thresholdSlider.toFixed(2)}`}
+              onChange={(e) => setThresholdSlider(parseFloat(e.target.value))}
+              className="w-full cursor-pointer"
+            />
+            <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+              <Button variant="outline" size="sm" onClick={() => setThresholdSlider(0.31)}>
+                τ = 0.31 (Artifact)
+              </Button>
+              <Button variant="outline" size="sm" onClick={() => setThresholdSlider(0.42)}>
+                τ = 0.42 (Balanced)
+              </Button>
+              <Button variant="outline" size="sm" onClick={() => setThresholdSlider(0.6)}>
+                τ = 0.60 (Low Alarm)
+              </Button>
+            </div>
+          </div>
 
-          <Card>
-            <CardHeader>
-              <div>
-                <CardTitle>
-                  <TrendingUp className="w-4 h-4 text-emerald-400" />
-                  Precision-Recall Operating Curve (PR-AUC)
-                </CardTitle>
-                <CardDescription>
-                  Precision vs Recall trade-off curve (recommended metric for severe 3.39% imbalance)
-                </CardDescription>
+          <div className="grid grid-cols-3 gap-2 text-center font-mono tabular-nums">
+            <div className="p-2.5 rounded bg-[var(--bg-elevated)] border border-[var(--border-subtle)]">
+              <span className="text-[10px] text-[var(--text-muted)] uppercase block mb-1">
+                Catch Rate
+              </span>
+              <span className="text-base font-bold text-[var(--status-nominal-fg)]">
+                {(interpolatedOperatingPoint.recall * 100).toFixed(1)}%
+              </span>
+            </div>
+            <div className="p-2.5 rounded bg-[var(--bg-elevated)] border border-[var(--border-subtle)]">
+              <span className="text-[10px] text-[var(--text-muted)] uppercase block mb-1">
+                Precision
+              </span>
+              <span className="text-base font-bold text-[var(--accent-telemetry-fg)]">
+                {(interpolatedOperatingPoint.precision * 100).toFixed(1)}%
+              </span>
+            </div>
+            <div className="p-2.5 rounded bg-[var(--bg-elevated)] border border-[var(--border-subtle)]">
+              <span className="text-[10px] text-[var(--text-muted)] uppercase block mb-1">
+                F1-Score
+              </span>
+              <span className="text-base font-bold text-[var(--text-primary)]">
+                {(interpolatedOperatingPoint.f1 * 100).toFixed(1)}%
+              </span>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Subtle Progressive Disclosure: Detailed ROC/PR Curves, 2x2 Confusion Matrix & Cost Rationale */}
+      <Disclosure
+        title="Advanced Validation Diagnostics: Operating Curves (ROC / PR-AUC), Confusion Matrix & Cost Rationale"
+        summary="2,000-sample holdout matrix & live curve crosshairs"
+      >
+        <div className="p-4 space-y-5 bg-[var(--bg-canvas)]">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+            <div className="lg:col-span-7 space-y-5">
+              <Card>
+                <CardHeader>
+                  <div>
+                    <CardTitle>
+                      <TrendingUp className="w-4 h-4 text-[var(--accent-telemetry)]" />
+                      Receiver Operating Characteristic (ROC Curve)
+                    </CardTitle>
+                    <CardDescription>
+                      Production classifier sweep · Amber crosshair tracks cutoff τ = {thresholdSlider.toFixed(2)}
+                    </CardDescription>
+                  </div>
+                  <Badge variant="emerald" size="sm">
+                    Selected AUC: {selectedModel ? (selectedModel.roc_auc * 100).toFixed(1) : '96.8'}%
+                  </Badge>
+                </CardHeader>
+                <CardContent>
+                  {metrics && <RocPrChart type="roc" data={metrics.roc_curve} threshold={thresholdSlider} />}
+                </CardContent>
+              </Card>
+
+              <Card>
+                <CardHeader>
+                  <div>
+                    <CardTitle>
+                      <TrendingUp className="w-4 h-4 text-[var(--status-nominal)]" />
+                      Precision-Recall Operating Curve (PR-AUC)
+                    </CardTitle>
+                    <CardDescription>
+                      Primary minority-class metric (3.39% failures) · Amber crosshair moves with threshold τ
+                    </CardDescription>
+                  </div>
+                  <Badge variant="emerald" size="sm">
+                    Selected PR-AUC: {selectedModel ? (selectedModel.pr_auc * 100).toFixed(1) : '89.2'}%
+                  </Badge>
+                </CardHeader>
+                <CardContent>
+                  {metrics && (
+                    <RocPrChart type="pr" data={metrics.precision_recall_curve} threshold={thresholdSlider} />
+                  )}
+                </CardContent>
+              </Card>
+            </div>
+
+            <div className="lg:col-span-5 space-y-5">
+              <Card>
+                <CardHeader>
+                  <div>
+                    <CardTitle>
+                      <Cpu className="w-4 h-4 text-[var(--accent-telemetry)]" />
+                      Holdout Confusion Matrix
+                    </CardTitle>
+                    <CardDescription>Active inspection: {selectedModel?.name}</CardDescription>
+                  </div>
+                </CardHeader>
+                <CardContent>
+                  {selectedModel ? (
+                    <ConfusionMatrixChart matrix={selectedModel.confusion_matrix} />
+                  ) : (
+                    <div className="h-48 flex items-center justify-center text-xs font-mono text-[var(--text-muted)]">
+                      Loading matrix...
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+
+              <div className="p-3.5 rounded bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-xs text-[var(--text-secondary)] leading-relaxed">
+                <strong className="text-[var(--text-primary)] font-mono text-[10px] uppercase tracking-wider block mb-1">
+                  Industrial Asymmetric Cost Rationale:
+                </strong>
+                Undetected spindle breakdowns cause disproportionate scrap and unscheduled downtime relative to a precautionary inspection check. Lower cutoffs prioritize recall while PR-AUC keeps false-alarm volume bounded.
               </div>
-              <Badge variant="emerald" size="sm">
-                PR-AUC: {selectedModel ? (selectedModel.pr_auc * 100).toFixed(1) : '89.2'}%
-              </Badge>
-            </CardHeader>
-            <CardContent>
-              {metrics && (
-                <RocPrChart type="pr" data={metrics.precision_recall_curve} threshold={thresholdSlider} />
-              )}
-            </CardContent>
-          </Card>
+            </div>
+          </div>
         </div>
-
-        {/* Confusion Matrix & Threshold Tuning Simulator (5 cols) */}
-        <div className="lg:col-span-5 space-y-6">
-          {/* Confusion Matrix Card */}
-          <Card>
-            <CardHeader>
-              <div>
-                <CardTitle>
-                  <Cpu className="w-4 h-4 text-cyan-400" />
-                  Holdout Confusion Matrix
-                </CardTitle>
-                <CardDescription>Model: {selectedModel?.name}</CardDescription>
-              </div>
-            </CardHeader>
-            <CardContent>
-              {selectedModel ? (
-                <ConfusionMatrixChart matrix={selectedModel.confusion_matrix} />
-              ) : (
-                <div className="h-48 flex items-center justify-center text-xs font-mono text-slate-400">
-                  Loading matrix...
-                </div>
-              )}
-            </CardContent>
-          </Card>
-
-          {/* Decision Threshold Simulator */}
-          <Card>
-            <CardHeader>
-              <div>
-                <CardTitle>
-                  <Sliders className="w-4 h-4 text-cyan-400" />
-                  Decision Threshold Calibration Simulator
-                </CardTitle>
-                <CardDescription>
-                  Tune the decision cutoff to simulate the balance between false alarms and missed failures
-                </CardDescription>
-              </div>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="p-3.5 rounded bg-[#0a0d14] border border-slate-800 space-y-2">
-                <div className="flex justify-between items-center text-xs font-mono">
-                  <span className="text-slate-400">Active Decision Cutoff:</span>
-                  <span className="text-sm font-bold text-cyan-400">τ = {thresholdSlider.toFixed(2)}</span>
-                </div>
-                <input
-                  type="range"
-                  min="0.10"
-                  max="0.80"
-                  step="0.01"
-                  value={thresholdSlider}
-                  onChange={(e) => setThresholdSlider(parseFloat(e.target.value))}
-                  className="w-full accent-sky-500 cursor-pointer"
-                />
-                <div className="flex justify-between text-[10px] font-mono text-slate-400">
-                  <span>0.10 (High Sensitivity / Catch All)</span>
-                  <span className="text-emerald-400">Calibrated: 0.42</span>
-                  <span>0.80 (High Precision / Low Alarm)</span>
-                </div>
-              </div>
-
-              {/* Dynamic Simulated Impact */}
-              <div className="grid grid-cols-3 gap-2 text-center font-mono">
-                <div className="p-2.5 rounded bg-slate-900 border border-slate-800">
-                  <span className="text-[10px] text-slate-400 uppercase block mb-1">Catch Rate (Recall)</span>
-                  <span className="text-base font-bold text-emerald-400">
-                    {(dynamicRecall * 100).toFixed(1)}%
-                  </span>
-                </div>
-                <div className="p-2.5 rounded bg-slate-900 border border-slate-800">
-                  <span className="text-[10px] text-slate-400 uppercase block mb-1">Precision (PPV)</span>
-                  <span className="text-base font-bold text-cyan-400">
-                    {(dynamicPrecision * 100).toFixed(1)}%
-                  </span>
-                </div>
-                <div className="p-2.5 rounded bg-slate-900 border border-slate-800">
-                  <span className="text-[10px] text-slate-400 uppercase block mb-1">Optimal F1</span>
-                  <span className="text-base font-bold text-slate-100">
-                    {(dynamicF1 * 100).toFixed(1)}%
-                  </span>
-                </div>
-              </div>
-
-              <div className="p-3 rounded bg-slate-900 border border-slate-800 text-[11px] text-slate-300 leading-relaxed font-sans">
-                <strong className="text-slate-100 font-mono text-[10px] uppercase tracking-wider block mb-1">Industrial Asymmetric Cost Trade-Off:</strong> In milling operations, an undetected breakdown (False
-                Negative) costs ~$4,500 in ruined workpiece stock and emergency downtime, whereas a precautionary false alarm
-                (False Positive) costs only ~$150 in technician inspection time. Therefore, tuning the decision cutoff to{' '}
-                <span className="font-mono text-amber-300 font-bold">τ = 0.42</span> maximizes Recall (82.5%) without overwhelming operators.
-              </div>
-            </CardContent>
-          </Card>
-        </div>
-      </div>
+      </Disclosure>
     </div>
   );
 };

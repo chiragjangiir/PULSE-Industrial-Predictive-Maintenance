@@ -13,7 +13,7 @@ export const Layout: React.FC = () => {
   const { toasts, removeToast } = useApp();
 
   return (
-    <div className="flex h-screen bg-[#090b0e] text-slate-100 overflow-hidden font-sans">
+    <div className="flex h-screen bg-[var(--bg-canvas)] text-[var(--text-primary)] overflow-hidden font-sans">
       {/* Sidebar Navigation */}
       <Sidebar
         isCollapsed={isSidebarCollapsed}
@@ -28,8 +28,8 @@ export const Layout: React.FC = () => {
         <Header onMobileMenuOpen={() => setIsMobileOpen(true)} />
 
         {/* Scrollable Viewport */}
-        <main className="flex-1 overflow-y-auto bg-industrial-grid p-4 sm:p-6 lg:p-8">
-          <div className="max-w-7xl mx-auto space-y-6">
+        <main className="flex-1 overflow-y-auto bg-[var(--bg-canvas)] p-4 sm:p-5 lg:p-6">
+          <div className="max-w-7xl mx-auto space-y-5">
             <Outlet />
           </div>
         </main>
@@ -39,35 +39,40 @@ export const Layout: React.FC = () => {
       <MachineDetailDrawer />
 
       {/* Global Toast Notification Container */}
-      <div className="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none">
+      <div
+        aria-live="polite"
+        className="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-[calc(100%-2rem)] sm:w-full pointer-events-none"
+      >
         {toasts.map((toast) => {
           const icons = {
-            success: <CheckCircle2 className="w-4 h-4 text-emerald-400 flex-shrink-0" />,
-            warning: <AlertTriangle className="w-4 h-4 text-amber-400 flex-shrink-0" />,
-            error: <AlertOctagon className="w-4 h-4 text-rose-400 flex-shrink-0" />,
-            info: <Info className="w-4 h-4 text-cyan-400 flex-shrink-0" />,
+            success: <CheckCircle2 className="w-4 h-4 text-[var(--status-nominal)] flex-shrink-0" />,
+            warning: <AlertTriangle className="w-4 h-4 text-[var(--status-warning)] flex-shrink-0" />,
+            error: <AlertOctagon className="w-4 h-4 text-[var(--status-critical)] flex-shrink-0" />,
+            info: <Info className="w-4 h-4 text-[var(--accent-telemetry)] flex-shrink-0" />,
           };
 
           const borders = {
-            success: 'border-emerald-800/80 bg-[#0d1614]',
-            warning: 'border-amber-800/80 bg-[#17140e]',
-            error: 'border-rose-800/80 bg-[#180e12]',
-            info: 'border-cyan-800/80 bg-[#0c141a]',
+            success: 'border-[var(--status-nominal-border)] bg-[var(--bg-surface)]',
+            warning: 'border-[var(--status-warning-border)] bg-[var(--bg-surface)]',
+            error: 'border-[var(--status-critical-border)] bg-[var(--bg-surface)]',
+            info: 'border-[var(--accent-telemetry-border)] bg-[var(--bg-surface)]',
           };
 
           return (
             <div
               key={toast.id}
               className={cn(
-                'pointer-events-auto p-3 rounded-lg border shadow-xl flex items-start gap-2.5 text-xs text-slate-200 animate-in slide-in-from-bottom-3 duration-200',
+                'pointer-events-auto p-3 rounded border flex items-start gap-2.5 text-xs text-[var(--text-primary)]',
                 borders[toast.type]
               )}
             >
               <div className="mt-0.5">{icons[toast.type]}</div>
               <div className="flex-1 leading-relaxed">{toast.message}</div>
               <button
+                type="button"
+                aria-label="Dismiss notification"
                 onClick={() => removeToast(toast.id)}
-                className="text-slate-400 hover:text-slate-100 p-0.5 transition-colors"
+                className="text-[var(--text-muted)] hover:text-[var(--text-primary)] p-0.5 transition-colors rounded"
               >
                 <X className="w-3.5 h-3.5" />
               </button>

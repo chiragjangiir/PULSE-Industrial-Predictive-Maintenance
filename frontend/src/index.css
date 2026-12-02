@@ -3,73 +3,211 @@
 @source "./**/*.{js,ts,jsx,tsx}";
 @source "../*.{js,ts,jsx,tsx,html}";
 
+@theme {
+  --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+
+  /* Industrial geometry: 4px max structural radius, 2px micro tags */
+  --radius-xs: 2px;
+  --radius-sm: 4px;
+  --radius-md: 4px;
+  --radius-lg: 4px;
+}
+
 @layer base {
-  :root {
-    /* Industrial Control Room Slate Palette (High-Performance HMI) */
+  /* Light Cool-Gray Industrial Engineering Surface (Default) */
+  :root,
+  [data-theme="light"] {
+    color-scheme: light;
+    --bg-canvas: #eef2f6;
+    --bg-surface: #ffffff;
+    --bg-elevated: #f8fafc;
+    --bg-card: #ffffff;
+    --bg-card-hover: #f1f5f9;
+    --bg-input: #ffffff;
+    --bg-subtle: #e7edf4;
+    --bg-scrim: rgba(15, 23, 42, 0.48);
+
+    --border-subtle: #d5dde7;
+    --border-strong: #b0becf;
+    --border-focus: #0284c7;
+
+    --text-primary: #0f172a;
+    --text-secondary: #334155;
+    --text-muted: #526277;
+    --text-inverse: #ffffff;
+
+    /* Semantic Operational & Alarm Tokens (ISA-101 / IEC 62682) */
+    --status-critical: #dc2626;
+    --status-critical-fg: #991b1b;
+    --status-critical-bg: #fef2f2;
+    --status-critical-border: #f87171;
+
+    --status-warning: #d97706;
+    --status-warning-fg: #92400e;
+    --status-warning-bg: #fffbeb;
+    --status-warning-border: #fbbf24;
+
+    --status-nominal: #059669;
+    --status-nominal-fg: #065f46;
+    --status-nominal-bg: #ecfdf5;
+    --status-nominal-border: #6ee7b7;
+
+    --status-info: #0284c7;
+    --accent-telemetry: #0284c7;
+    --accent-telemetry-fg: #075985;
+    --accent-telemetry-bg: #f0f9ff;
+    --accent-telemetry-border: #7dd3fc;
+    --accent-telemetry-dim: rgba(2, 132, 199, 0.1);
+
+    /* Primary solid CTA button tokens */
+    --btn-primary-bg: #0f4c81;
+    --btn-primary-hover: #135d9e;
+    --btn-primary-fg: #ffffff;
+    --btn-primary-border: #0c3e69;
+
+    /* Chart & Telemetry Visualization Tokens */
+    --chart-grid: #dce3ec;
+    --chart-axis: #64748b;
+    --chart-tick: #475569;
+    --chart-series-muted: #94a3b8;
+    --chart-series-primary: #0284c7;
+    --chart-series-temp: #d97706;
+    --chart-series-wear: #475569;
+    --chart-tooltip-bg: #ffffff;
+    --chart-tooltip-border: #b0becf;
+
+    /* Spacing & Radius Scale */
+    --space-1: 4px;
+    --space-2: 8px;
+    --space-3: 12px;
+    --space-4: 16px;
+    --space-5: 20px;
+    --space-6: 24px;
+    --radius-tag: 2px;
+    --radius-control: 4px;
+  }
+
+  /* Control-Room Slate Dark Surface */
+  [data-theme="dark"] {
+    color-scheme: dark;
     --bg-canvas: #0b0e14;
     --bg-surface: #111622;
+    --bg-elevated: #161d2b;
     --bg-card: #161d2b;
     --bg-card-hover: #1c2537;
+    --bg-input: #0a0d13;
+    --bg-subtle: #0e131d;
+    --bg-scrim: rgba(6, 8, 12, 0.72);
+
     --border-subtle: #212c40;
     --border-strong: #2e3d58;
+    --border-focus: #38bdf8;
 
-    /* Semantic Health & Severity Tokens (ISA-101 / EEMUA 191) */
-    --status-nominal: #10b981;
-    --status-warning: #f59e0b;
+    --text-primary: #f1f5f9;
+    --text-secondary: #cbd5e1;
+    --text-muted: #94a3b8;
+    --text-inverse: #090b0e;
+
     --status-critical: #ef4444;
-    --status-info: #38bdf8;
+    --status-critical-fg: #fecdd3;
+    --status-critical-bg: rgba(127, 29, 29, 0.36);
+    --status-critical-border: rgba(239, 68, 68, 0.55);
 
-    /* Primary Data Telemetry Accent */
+    --status-warning: #f59e0b;
+    --status-warning-fg: #fde68a;
+    --status-warning-bg: rgba(120, 53, 15, 0.34);
+    --status-warning-border: rgba(245, 158, 11, 0.55);
+
+    --status-nominal: #10b981;
+    --status-nominal-fg: #a7f3d0;
+    --status-nominal-bg: rgba(6, 78, 59, 0.3);
+    --status-nominal-border: rgba(16, 185, 129, 0.48);
+
+    --status-info: #38bdf8;
     --accent-telemetry: #38bdf8;
+    --accent-telemetry-fg: #bae6fd;
+    --accent-telemetry-bg: rgba(14, 165, 233, 0.16);
+    --accent-telemetry-border: rgba(56, 189, 248, 0.45);
     --accent-telemetry-dim: rgba(56, 189, 248, 0.12);
 
-    /* High-contrast text hierarchy */
-    --text-primary: #f1f5f9;
-    --text-secondary: #94a3b8;
-    --text-muted: #64748b;
+    --btn-primary-bg: rgba(14, 165, 233, 0.18);
+    --btn-primary-hover: rgba(14, 165, 233, 0.28);
+    --btn-primary-fg: #bae6fd;
+    --btn-primary-border: rgba(56, 189, 248, 0.52);
+
+    --chart-grid: #1f2937;
+    --chart-axis: #64748b;
+    --chart-tick: #94a3b8;
+    --chart-series-muted: #475569;
+    --chart-series-primary: #38bdf8;
+    --chart-series-temp: #f59e0b;
+    --chart-series-wear: #94a3b8;
+    --chart-tooltip-bg: #161d2b;
+    --chart-tooltip-border: #2e3d58;
   }
 
   body {
     background-color: var(--bg-canvas);
     color: var(--text-primary);
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    font-family: var(--font-sans);
     min-height: 100vh;
     overflow-x: hidden;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }
 
-  /* Industrial subtle scrollbar */
+  ::selection {
+    background-color: var(--accent-telemetry-dim);
+    color: var(--text-primary);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--border-focus);
+    outline-offset: 1px;
+  }
+
+  input[type="range"] {
+    accent-color: var(--accent-telemetry);
+  }
+
   ::-webkit-scrollbar {
-    width: 5px;
-    height: 5px;
+    width: 6px;
+    height: 6px;
   }
   ::-webkit-scrollbar-track {
-    background: #0b0e14;
+    background: var(--bg-canvas);
   }
   ::-webkit-scrollbar-thumb {
-    background: #212c40;
+    background: var(--border-strong);
     border-radius: 2px;
   }
   ::-webkit-scrollbar-thumb:hover {
-    background: #2e3d58;
+    background: var(--text-muted);
   }
 }
 
-/* Tabular numerals utility for precision industrial telemetry */
+/* Reduced motion support */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+.font-mono,
 .tabular-nums {
   font-variant-numeric: tabular-nums;
 }
 
-/* Subtle engineering panel grid background */
 .bg-industrial-grid {
-  background-size: 24px 24px;
-  background-image: 
-    linear-gradient(to right, rgba(255, 255, 255, 0.015) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(255, 255, 255, 0.015) 1px, transparent 1px);
+  background-color: var(--bg-canvas);
 }
 
-/* Crisp 1px border utilities */
 .border-industrial {
   border: 1px solid var(--border-subtle);
 }

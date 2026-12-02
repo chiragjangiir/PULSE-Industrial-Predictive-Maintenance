@@ -24,54 +24,45 @@ export const StatCard: React.FC<StatCardProps> = ({
   accentColor = 'cyan',
   className,
 }) => {
-  const accentBorders = {
-    cyan: 'border-l-sky-500/70',
-    emerald: 'border-l-emerald-500/70',
-    amber: 'border-l-amber-500/70',
-    rose: 'border-l-rose-500/80',
-    slate: 'border-l-slate-600',
-  };
-
   const accentIcons = {
-    cyan: 'text-sky-400 bg-slate-900 border-slate-800',
-    emerald: 'text-emerald-400 bg-slate-900 border-slate-800',
-    amber: 'text-amber-400 bg-slate-900 border-slate-800',
-    rose: 'text-rose-400 bg-slate-900 border-slate-800',
-    slate: 'text-slate-400 bg-slate-900 border-slate-800',
+    cyan: 'text-[var(--accent-telemetry-fg)] bg-[var(--bg-elevated)] border-[var(--border-subtle)]',
+    emerald: 'text-[var(--status-nominal-fg)] bg-[var(--bg-elevated)] border-[var(--border-subtle)]',
+    amber: 'text-[var(--status-warning-fg)] bg-[var(--bg-elevated)] border-[var(--border-subtle)]',
+    rose: 'text-[var(--status-critical-fg)] bg-[var(--bg-elevated)] border-[var(--border-subtle)]',
+    slate: 'text-[var(--text-muted)] bg-[var(--bg-elevated)] border-[var(--border-subtle)]',
   };
 
   return (
     <div
       className={cn(
-        'relative bg-[#111622] border border-slate-800/90 border-l-2 rounded p-3.5 shadow-xs transition-colors hover:border-slate-700',
-        accentBorders[accentColor],
+        'relative bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded p-3.5 transition-colors hover:border-[var(--border-strong)]',
         className
       )}
     >
       <div className="flex items-start justify-between">
         <div>
-          <span className="text-[10px] font-mono uppercase tracking-wider text-slate-400">{title}</span>
-          <div className="text-xl font-bold font-mono tracking-tight text-slate-100 mt-0.5 tabular-nums">{value}</div>
-        </div>
-        {icon && (
-          <div className={cn('p-1.5 rounded border', accentIcons[accentColor])}>
-            {icon}
+          <span className="text-[10px] font-mono uppercase tracking-wider text-[var(--text-muted)]">
+            {title}
+          </span>
+          <div className="text-xl font-bold font-mono tracking-tight text-[var(--text-primary)] mt-0.5 tabular-nums">
+            {value}
           </div>
-        )}
+        </div>
+        {icon && <div className={cn('p-1.5 rounded border', accentIcons[accentColor])}>{icon}</div>}
       </div>
 
       {(subtitle || trend) && (
-        <div className="mt-2.5 pt-2 border-t border-slate-800/70 flex items-center justify-between text-[11px]">
-          {subtitle && <span className="text-slate-400 truncate">{subtitle}</span>}
+        <div className="mt-2.5 pt-2 border-t border-[var(--border-subtle)] flex items-center justify-between text-[11px]">
+          {subtitle && <span className="text-[var(--text-muted)] truncate">{subtitle}</span>}
           {trend && (
             <span
               className={cn(
                 'font-mono text-[10px] font-medium tabular-nums flex items-center gap-0.5',
                 trend.isNeutral
-                  ? 'text-slate-400'
+                  ? 'text-[var(--text-muted)]'
                   : trend.isPositive
-                  ? 'text-emerald-400'
-                  : 'text-rose-400'
+                  ? 'text-[var(--status-nominal-fg)]'
+                  : 'text-[var(--status-critical-fg)]'
               )}
             >
               {trend.value}
